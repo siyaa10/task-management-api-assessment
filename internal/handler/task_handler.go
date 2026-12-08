@@ -32,7 +32,12 @@ func (h *TaskHandler) Create(c *gin.Context) {
 	var req TaskRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request"})
+		h.writeErrorResponse(
+			c,
+			http.StatusBadRequest,
+			"Invalid request body",
+			"Please provide valid JSON with all required fields.",
+		)
 		return
 	}
 
@@ -84,7 +89,12 @@ func (h *TaskHandler) GetAll(c *gin.Context) {
 func (h *TaskHandler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || id == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid task ID"})
+		h.writeErrorResponse(
+			c,
+			http.StatusBadRequest,
+			"Invalid task ID",
+			"Task ID must be a valid positive number.",
+		)
 		return
 	}
 
@@ -101,7 +111,12 @@ func (h *TaskHandler) GetByID(c *gin.Context) {
 func (h *TaskHandler) Update(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || id == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid task ID"})
+		h.writeErrorResponse(
+			c,
+			http.StatusBadRequest,
+			"Invalid task ID",
+			"Task ID must be a valid positive number.",
+		)
 		return
 	}
 
@@ -131,7 +146,12 @@ func (h *TaskHandler) Update(c *gin.Context) {
 func (h *TaskHandler) Delete(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || id == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid task ID"})
+		h.writeErrorResponse(
+			c,
+			http.StatusBadRequest,
+			"Invalid task ID",
+			"Task ID must be a valid positive number.",
+		)
 		return
 	}
 
@@ -147,12 +167,42 @@ func (h *TaskHandler) Delete(c *gin.Context) {
 func (h *TaskHandler) writeError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, apperr.ErrNotFound):
-		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		h.writeErrorResponse(
+			c,
+			http.StatusNotFound,
+			"Task not found",
+			err.Error(),
+		)
 
 	case errors.Is(err, apperr.ErrInvalidInput):
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		h.writeErrorResponse(
+			c,
+			http.StatusBadRequest,
+			"Validation failed",
+			err.Error(),
+		)
 
 	default:
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		h.writeErrorResponse(
+			c,
+			http.StatusInternalServerError,
+			"Internal server error",
+			"Something went wrong. Please try again later.",
+		)
 	}
+}
+func (h *TaskHandler) writeSuccess(c *gin.Context, status int, message string, data interface{}) {
+	c.JSON(status, gin.H{
+		"success": true,
+		"message": message,
+		"data":    data,
+	})
+}
+
+func (h *TaskHandler) writeErrorResponse(c *gin.Context, status int, message string, reason string) {
+	c.JSON(status, gin.H{
+		"success": false,
+		"message": message,
+		"error":   reason,
+	})
 }

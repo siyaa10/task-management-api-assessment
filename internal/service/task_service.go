@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -25,7 +26,7 @@ func (s *TaskService) Create(title, description, status string) (*model.Task, er
 	status = strings.TrimSpace(status)
 
 	if title == "" || description == "" {
-		return nil, apperr.ErrInvalidInput
+		return nil, fmt.Errorf("%w: title and description cannot be empty", apperr.ErrInvalidInput)
 	}
 
 	if !strings.EqualFold(status, "Pending") &&
@@ -62,8 +63,12 @@ func (s *TaskService) GetAll(status, search string, page, limit int) ([]model.Ta
 		return nil, apperr.ErrInvalidInput
 	}
 
-	if page < 1 || limit < 1 || limit > 100 {
-		return nil, apperr.ErrInvalidInput
+	if page < 1 {
+		return nil, fmt.Errorf("%w: page must be at least 1", apperr.ErrInvalidInput)
+	}
+
+	if limit < 1 || limit > 100 {
+		return nil, fmt.Errorf("%w: limit must be between 1 and 100", apperr.ErrInvalidInput)
 	}
 
 	tasks, err := s.repo.GetAll(status, search)
@@ -100,7 +105,7 @@ func (s *TaskService) Update(id uint, title, description, status string) (*model
 
 	if !strings.EqualFold(status, "Pending") &&
 		!strings.EqualFold(status, "Completed") {
-		return nil, apperr.ErrInvalidInput
+		return nil, fmt.Errorf("%w: status must be Pending or Completed", apperr.ErrInvalidInput)
 	}
 
 	task, err := s.repo.GetByID(id)
