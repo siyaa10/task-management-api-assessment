@@ -1,0 +1,14 @@
+# Executables
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Environment files
+.env
+
+# IDE files
+.vscode/
+
+# Temporary files
+*.log
